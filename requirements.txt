@@ -1,0 +1,4 @@
+access-parser
+pypdf
+python-bidi
+pyinstaller

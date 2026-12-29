@@ -1,0 +1,108 @@
+name: Build ShamelaBooksTool
+
+"on":
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Python 3.8.10 (32-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.8.10"
+          architecture: "x86"
+
+      # Compile-time only: public Apache Lucene 9.12.0 (Apache License 2.0)
+      # from Maven Central, plus the compile-only ws.shamela stubs in
+      # java-stubs/. Nothing from Shamela itself is downloaded or bundled;
+      # at runtime the bridge loads Lucene and ws.shamela classes from the
+      # user's own Shamela folder.
+      - name: Download Lucene 9.12.0 (compile classpath only)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build\ci-jars | Out-Null
+          $base = "https://repo1.maven.org/maven2/org/apache/lucene"
+          Invoke-WebRequest "$base/lucene-core/9.12.0/lucene-core-9.12.0.jar" `
+            -OutFile build\ci-jars\lucene-core-9.12.0.jar
+          Invoke-WebRequest "$base/lucene-analysis-common/9.12.0/lucene-analysis-common-9.12.0.jar" `
+            -OutFile build\ci-jars\lucene-analysis-common-9.12.0.jar
+
+      - name: Compile bridge and package shamela_indexer.jar (tool/ only)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build\classes | Out-Null
+          $cp = "build\ci-jars\lucene-core-9.12.0.jar;build\ci-jars\lucene-analysis-common-9.12.0.jar"
+          javac --release 11 -encoding UTF-8 -cp $cp -d build\classes `
+            java\ShamelaIndexer.java `
+            java-stubs\ws\shamela\StemStore.java `
+            java-stubs\ws\shamela\CustomAnalyzer.java `
+            java-stubs\ws\shamela\MorphologyAnalyzer.java `
+            java-stubs\ws\shamela\CustomField.java
+          if ($LASTEXITCODE -ne 0) { throw "javac failed with exit code $LASTEXITCODE" }
+          jar --create --file shamela_indexer.jar --main-class tool.ShamelaIndexer -C build\classes tool
+          if ($LASTEXITCODE -ne 0) { throw "jar failed with exit code $LASTEXITCODE" }
+          $entries = jar tf shamela_indexer.jar
+          $bad = $entries | Where-Object { $_ -like "*.class" -and $_ -notlike "tool/*" }
+          if ($bad) {
+            throw ("shamela_indexer.jar must contain tool/*.class only; found: " + ($bad -join ", "))
+          }
+          Write-Host "shamela_indexer.jar verified: tool/*.class only"
+
+      - name: Install Python requirements
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Build KhadimAlShamela.exe (PyInstaller, 32-bit)
+        shell: pwsh
+        run: |
+          $verMatch = Select-String -Path "add_book_universal.py" -Pattern 'APP_VERSION\s*=\s*"([^"]+)"' | Select-Object -First 1
+          $exeName = if ($verMatch) { "KhadimAlShamela_v$($verMatch.Matches[0].Groups[1].Value)" } else { "KhadimAlShamela" }
+          "EXE_NAME=$exeName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python -m PyInstaller --noconfirm --onefile --windowed --name $exeName `
+            --add-data "shamela_indexer.jar;." `
+            --collect-all access_parser --collect-all pypdf --collect-all bidi `
+            --hidden-import tkinter --hidden-import tkinter.ttk --hidden-import tkinter.filedialog `
+            --hidden-import tkinter.messagebox --hidden-import tkinter.simpledialog `
+            add_book_universal.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path "dist\$exeName.exe")) { throw "dist\$exeName.exe not built" }
+
+      - name: Self-test the exe (exit code, 32-bit, indexer jar)
+        shell: pwsh
+        run: |
+          $proc = Start-Process -FilePath "dist\$env:EXE_NAME.exe" `
+            -ArgumentList "--self-test", "--no-popup" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "self-test exit code $($proc.ExitCode)" }
+          $report = Get-Content "dist\shamela_self_test.txt" -Raw
+          Write-Host $report
+          if ($report -notmatch "architecture: 32bit") { throw "exe is not 32-bit" }
+          if ($report -notmatch "indexer_jar:.*\(found\)") { throw "shamela_indexer.jar not found by exe" }
+          if ($report -notmatch "self-test: ok") { throw "self-test not ok" }
+
+      - name: Upload exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShamelaBooksTool
+          path: dist/ShamelaBooksTool*.exe
+
+      - name: Attach exe to GitHub Release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ShamelaBooksTool*.exe

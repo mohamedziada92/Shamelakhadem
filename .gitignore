@@ -1,0 +1,30 @@
+# Build outputs
+build/
+dist/
+*.spec
+__pycache__/
+shamela_indexer.jar
+
+# Local tool state (never publish)
+add_book_settings.json
+custom_backup/
+custom_sources.jsonl
+*.log
+*.txt
+!requirements.txt
+
+# Local reference copy of the original private tool
+reference/
+
+# Local test scratch
+tests/_scratch/
+
+# Personal data and local copies (never publish)
+بيانات_ونسخ_الشاملة/
+master_current_copy.db
+shift_history.json
+*.bak_*
+add_book_universal_v1.*.py
+
+# Executables are published via GitHub Releases, not committed
+*.exe
