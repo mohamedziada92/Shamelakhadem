@@ -25,7 +25,7 @@
 
 ## طريقة التشغيل للمستخدم العادي
 
-1. حمّل `ShamelaBooksTool.exe` من صفحة **Releases** في هذا المستودع.
+1. حمّل `KhadimAlShamela_v1.40.exe` من صفحة **Releases** في هذا المستودع.
 2. ضعه في أي مجلد (يُفضَّل بجوار مجلد الشاملة أو داخله).
 3. شغّله. في أول تشغيل تفتح نافذة **«المسارات»**: اختر مجلد الشاملة 4 (الذي فيه مجلد `database`)، ومجلد الشاملة القديمة ومصوَّراتها إن وجدا عندك، ثم احفظ. مكان النسخة الآمنة والنسخة المرآة يُملأ تلقائياً بجوار مجلد الشاملة ويمكنك تغييره.
 4. **أغلق برنامج الشاملة** قبل أي إضافة أو حذف أو استيراد أو استعادة، ثم استعمل الأداة. بعد الانتهاء افتح الشاملة وستجد كتبك في أقسامها مربوطة بمصوَّرها.
@@ -33,7 +33,7 @@
 للتحقق من سلامة التشغيل على جهازك:
 
 ```
-ShamelaBooksTool.exe --self-test --home "C:\path\to\shamela4"
+KhadimAlShamela_v1.40.exe --self-test --home "C:\path\to\shamela4"
 ```
 
 ## كيف تعمل؟
@@ -50,7 +50,7 @@ ShamelaBooksTool.exe --self-test --home "C:\path\to\shamela4"
 powershell -ExecutionPolicy Bypass -File build.ps1 -ShamelaHome "C:\path\to\shamela4"
 ```
 
-ينتج `shamela_indexer.jar` ثم `dist\ShamelaBooksTool.exe`. خيارات إضافية: `-PythonExe` لمسار بايثون بعينه، و`-SkipJar` أو `-SkipExe` لبناء جزء واحد.
+ينتج `shamela_indexer.jar` ثم `dist\KhadimAlShamela_v1.40.exe`. خيارات إضافية: `-PythonExe` لمسار بايثون بعينه، و`-SkipJar` أو `-SkipExe` لبناء جزء واحد.
 
 ## الترخيص
 

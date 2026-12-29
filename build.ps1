@@ -1,6 +1,6 @@
 # ShamelaBooksTool build script (Windows)
 #
-# Builds shamela_indexer.jar (pure-Java Lucene bridge) and ShamelaBooksTool.exe
+# Builds shamela_indexer.jar (pure-Java Lucene bridge) and KhadimAlShamela_v1.40.exe
 # (single-file, 32-bit, Python 3.8) ready for GitHub Releases.
 #
 # Prerequisites on the build machine:
@@ -20,7 +20,7 @@
 #   Add -SkipJar or -SkipExe to build only one part.
 #
 # After building, verify with:
-#   .\dist\ShamelaBooksTool.exe --self-test --home "C:\path\to\shamela4"
+#   .\dist\KhadimAlShamela_v1.40.exe --self-test --home "C:\path\to\shamela4"
 
 param(
     [Parameter(Mandatory = $true)]
